@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shivam Parikh — Mechanical Engineer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: rgba(255,255,255,0.08);
+    --accent: #c8ff00;
+    --accent2: #ff6b35;
+    --text: #f0ece4;
+    --muted: rgba(240,236,228,0.45);
+    --faint: rgba(240,236,228,0.12);
+    --mono: 'DM Mono', monospace;
+    --serif: 'Instrument Serif', serif;
+    --display: 'Bebas Neue', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--mono); font-weight: 300; overflow-x: hidden; cursor: none; }
+
+  /* CURSOR */
+  #cursor { position: fixed; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%,-50%); transition: transform 0.1s ease, background 0.2s; mix-blend-mode: difference; }
+  #cursor-ring { position: fixed; width: 32px; height: 32px; border: 1px solid rgba(200,255,0,0.4); border-radius: 50%; pointer-events: none; z-index: 9998; transform: translate(-50%,-50%); transition: transform 0.18s ease, width 0.3s, height 0.3s, opacity 0.3s; }
+  body.hovering #cursor { transform: translate(-50%,-50%) scale(3); }
+  body.hovering #cursor-ring { width: 48px; height: 48px; opacity: 0.5; }
+
+  /* CANVAS */
+  #bg-canvas { position: fixed; inset: 0; z-index: 0; opacity: 0.35; }
+  body::after { content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); opacity: 0.6; }
+
+  /* NAV */
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 1.5rem 3rem; border-bottom: 1px solid var(--border); backdrop-filter: blur(12px); background: rgba(10,10,10,0.6); }
+  .nav-logo { font-family: var(--display); font-size: 1.4rem; letter-spacing: 0.15em; color: var(--text); text-decoration: none; }
+  .nav-logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color 0.2s; cursor: none; }
+  .nav-links a:hover { color: var(--accent); }
+
+  section { position: relative; z-index: 2; }
+
+  /* HERO */
+  #hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 3rem 4rem; position: relative; overflow: hidden; }
+  .hero-tag { font-size: 0.65rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem; }
+  .hero-tag::before { content: ''; display: block; width: 40px; height: 1px; background: var(--accent); }
+  .hero-name { font-family: var(--display); font-size: clamp(5rem, 14vw, 13rem); line-height: 0.88; letter-spacing: 0.02em; color: var(--text); margin-bottom: 0.5rem; overflow: hidden; }
+  .hero-name .line { display: block; transform: translateY(100%); animation: slideUp 0.9s cubic-bezier(0.16,1,0.3,1) forwards; }
+  .hero-name .line:nth-child(2) { animation-delay: 0.1s; }
+  .hero-name .line.accent { color: transparent; -webkit-text-stroke: 1px rgba(200,255,0,0.5); }
+  @keyframes slideUp { to { transform: translateY(0); } }
+  .hero-bottom { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+  .hero-desc { max-width: 400px; font-size: 0.85rem; line-height: 1.7; color: var(--muted); font-style: italic; font-family: var(--serif); }
+  .hero-scroll { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; font-size: 0.6rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); }
+  .scroll-line { width: 1px; height: 60px; background: linear-gradient(to bottom, var(--accent), transparent); animation: scrollPulse 2s ease-in-out infinite; }
+  @keyframes scrollPulse { 0%,100%{opacity:0.3} 50%{opacity:1} }
+  .hero-stats { display: flex; gap: 3rem; }
+  .stat { text-align: right; }
+  .stat-num { font-family: var(--display); font-size: 2.2rem; color: var(--text); letter-spacing: 0.05em; line-height: 1; }
+  .stat-num span { color: var(--accent); font-size: 1.2rem; }
+  .stat-label { font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-top: 0.3rem; }
+
+  /* MARQUEE */
+  .marquee-section { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 1rem 0; overflow: hidden; background: rgba(200,255,0,0.03); }
+  .marquee-track { display: flex; gap: 0; white-space: nowrap; animation: marquee 24s linear infinite; }
+  .marquee-item { font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); padding: 0 2rem; display: flex; align-items: center; gap: 2rem; }
+  .marquee-item::after { content: '◆'; color: var(--accent); font-size: 0.4rem; }
+  @keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+  /* ABOUT */
+  #about { padding: 8rem 3rem; display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: start; max-width: 1400px; margin: 0 auto; }
+  .about-label { font-size: 0.65rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem; }
+  .about-label::before { content: ''; display: inline-block; width: 30px; height: 1px; background: var(--accent); }
+  .about-headline { font-family: var(--serif); font-size: clamp(2rem, 3vw, 3rem); line-height: 1.15; font-weight: 400; margin-bottom: 1.5rem; color: var(--text); }
+  .about-headline em { color: var(--accent); font-style: italic; }
+  .about-body { font-size: 0.85rem; line-height: 1.9; color: var(--muted); margin-bottom: 1.5rem; }
+  .about-skills { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--border); margin-top: 2rem; }
+  .skill-item { padding: 0.9rem 1.2rem; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 0.7rem; transition: background 0.2s, color 0.2s; cursor: none; }
+  .skill-item:hover { background: rgba(200,255,0,0.05); color: var(--accent); }
+  .skill-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+  /* PDF LINKS */
+  .doc-links { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1.5rem; }
+  .doc-link {
+    display: flex; align-items: center; gap: 0.8rem;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--border);
+    font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--muted); text-decoration: none;
+    transition: border-color 0.2s, color 0.2s, background 0.2s; cursor: none;
+  }
+  .doc-link:hover { border-color: var(--accent); color: var(--accent); background: rgba(200,255,0,0.04); }
+  .doc-link .doc-icon { font-size: 0.7rem; color: var(--accent); flex-shrink: 0; }
+  .doc-link .doc-placeholder { font-size: 0.58rem; color: var(--faint); margin-left: auto; letter-spacing: 0.1em; }
+
+  .about-visual { position: relative; }
+  .about-img-frame { aspect-ratio: 3/4; border: 1px solid var(--border); position: relative; overflow: hidden; background: var(--surface); }
+  .frame-corner { position: absolute; width: 20px; height: 20px; border-color: var(--accent); border-style: solid; }
+  .frame-corner.tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
+  .frame-corner.tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
+  .frame-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
+  .frame-corner.br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
+  .avatar-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; position: relative; z-index: 1; }
+  .avatar-circle { width: 120px; height: 120px; border-radius: 50%; border: 1px solid var(--border); background: rgba(200,255,0,0.06); display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 2.5rem; color: var(--accent); letter-spacing: 0.1em; }
+  .avatar-name { font-family: var(--display); font-size: 1.2rem; letter-spacing: 0.25em; color: var(--text); }
+  .avatar-sub { font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+  .about-coords { position: absolute; bottom: -2rem; right: 0; font-size: 0.6rem; letter-spacing: 0.15em; color: var(--faint); }
+
+  /* SECTION SHARED */
+  .section-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 4rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  .section-title { font-family: var(--display); font-size: clamp(3rem, 6vw, 6rem); line-height: 0.9; letter-spacing: 0.02em; color: var(--text); }
+  .section-count { font-size: 0.65rem; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; padding-bottom: 0.5rem; }
+
+  /* RESEARCH */
+  #research { padding: 6rem 3rem; max-width: 1400px; margin: 0 auto; }
+  .research-grid { display: flex; flex-direction: column; gap: 0; }
+  .research-card { display: grid; grid-template-columns: 80px 1fr auto; align-items: center; gap: 2rem; padding: 2rem 0; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; cursor: none; transition: padding-left 0.4s cubic-bezier(0.16,1,0.3,1); position: relative; overflow: hidden; }
+  .research-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(200,255,0,0.04); transition: width 0.4s cubic-bezier(0.16,1,0.3,1); }
+  .research-card:hover::before { width: 100%; }
+  .research-card:hover { padding-left: 1.5rem; }
+  .research-num { font-size: 0.65rem; letter-spacing: 0.15em; color: var(--faint); font-family: var(--mono); }
+  .research-info { position: relative; z-index: 1; }
+  .research-tags { display: flex; gap: 0.6rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+  .research-tag { font-size: 0.55rem; letter-spacing: 0.2em; text-transform: uppercase; border: 1px solid var(--border); padding: 0.2rem 0.6rem; color: var(--muted); }
+  .research-tag.featured { border-color: rgba(200,255,0,0.4); color: var(--accent); }
+  .research-tag.inprogress { border-color: rgba(255,107,53,0.4); color: var(--accent2); }
+  .research-name { font-family: var(--serif); font-size: clamp(1.2rem, 2vw, 1.8rem); font-weight: 400; color: var(--text); margin-bottom: 0.4rem; line-height: 1.2; }
+  .research-org { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.4rem; }
+  .research-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.6; max-width: 650px; }
+  .research-arrow { font-size: 1.5rem; color: var(--faint); transition: color 0.3s, transform 0.3s; position: relative; z-index: 1; }
+  .research-card:hover .research-arrow { color: var(--accent); transform: translateX(4px) rotate(-45deg); }
+
+  /* PROJECTS */
+  #projects { padding: 6rem 3rem; background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .projects-inner { max-width: 1400px; margin: 0 auto; }
+  .projects-grid { display: flex; flex-direction: column; gap: 0; }
+  .project-card { display: grid; grid-template-columns: 80px 1fr auto; align-items: center; gap: 2rem; padding: 2rem 0; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; cursor: none; transition: padding-left 0.4s cubic-bezier(0.16,1,0.3,1); position: relative; overflow: hidden; }
+  .project-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(200,255,0,0.04); transition: width 0.4s cubic-bezier(0.16,1,0.3,1); }
+  .project-card:hover::before { width: 100%; }
+  .project-card:hover { padding-left: 1.5rem; }
+  .project-num { font-size: 0.65rem; letter-spacing: 0.15em; color: var(--faint); font-family: var(--mono); }
+  .project-info { position: relative; z-index: 1; }
+  .project-tags { display: flex; gap: 0.6rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+  .project-tag { font-size: 0.55rem; letter-spacing: 0.2em; text-transform: uppercase; border: 1px solid var(--border); padding: 0.2rem 0.6rem; color: var(--muted); }
+  .project-tag.featured { border-color: rgba(200,255,0,0.4); color: var(--accent); }
+  .project-tag.inprogress { border-color: rgba(255,107,53,0.4); color: var(--accent2); }
+  .project-name { font-family: var(--serif); font-size: clamp(1.2rem, 2vw, 1.8rem); font-weight: 400; color: var(--text); margin-bottom: 0.4rem; line-height: 1.2; }
+  .project-org { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.4rem; }
+  .project-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.6; max-width: 650px; }
+  .project-arrow { font-size: 1.5rem; color: var(--faint); transition: color 0.3s, transform 0.3s; position: relative; z-index: 1; }
+  .project-card:hover .project-arrow { color: var(--accent); transform: translateX(4px) rotate(-45deg); }
+
+  /* PUBLICATIONS */
+  #publications { padding: 6rem 3rem; max-width: 1400px; margin: 0 auto; }
+  .pub-list { display: flex; flex-direction: column; gap: 0; }
+  .pub-item { padding: 2rem 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
+  .pub-status { font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; padding: 0.25rem 0.7rem; border: 1px solid rgba(255,107,53,0.4); color: var(--accent2); display: inline-flex; align-items: center; gap: 0.4rem; margin-bottom: 0.6rem; }
+  .pub-status::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--accent2); flex-shrink: 0; }
+  .pub-title { font-family: var(--serif); font-size: 1.2rem; color: var(--text); margin-bottom: 0.4rem; font-weight: 400; }
+  .pub-meta { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.08em; }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 500; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; backdrop-filter: blur(8px); cursor: none; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--surface); border: 1px solid var(--border); max-width: 740px; width: 92%; max-height: 88vh; overflow-y: auto; transform: translateY(30px); transition: transform 0.4s cubic-bezier(0.16,1,0.3,1); position: relative; }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-header { padding: 2.5rem; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  .modal-title { font-family: var(--display); font-size: 2rem; letter-spacing: 0.05em; color: var(--text); line-height: 1.1; }
+  .modal-close { background: none; border: 1px solid var(--border); color: var(--muted); cursor: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 1rem; transition: border-color 0.2s, color 0.2s; flex-shrink: 0; }
+  .modal-close:hover { border-color: var(--accent); color: var(--accent); }
+  .modal-body { padding: 2.5rem; }
+  .modal-visual { aspect-ratio: 16/7; background: var(--bg); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; margin-bottom: 2rem; position: relative; overflow: hidden; }
+  .modal-visual-label { font-family: var(--display); font-size: 3.5rem; color: rgba(255,255,255,0.04); letter-spacing: 0.08em; text-align: center; padding: 1rem; }
+  .modal-visual-tag { position: absolute; bottom: 1rem; right: 1rem; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); border: 1px solid rgba(200,255,0,0.3); padding: 0.3rem 0.8rem; }
+  .modal-section-label { font-size: 0.6rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.6rem; }
+  .modal-section-label::before { content: ''; display: inline-block; width: 20px; height: 1px; background: var(--accent); }
+  .modal-desc { font-size: 0.85rem; line-height: 1.85; color: var(--muted); margin-bottom: 2rem; font-family: var(--serif); font-style: italic; }
+  .modal-findings { margin-bottom: 2rem; }
+  .modal-finding-item { padding: 0.8rem 0; border-bottom: 1px solid var(--faint); font-size: 0.8rem; color: var(--muted); line-height: 1.6; display: flex; gap: 0.8rem; }
+  .modal-finding-item::before { content: '—'; color: var(--accent); flex-shrink: 0; }
+  .modal-details { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--border); margin-bottom: 2rem; }
+  .modal-detail { padding: 1rem 1.2rem; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
+  .modal-detail-label { font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--faint); margin-bottom: 0.3rem; }
+  .modal-detail-value { font-size: 0.8rem; color: var(--text); }
+
+  /* PDF ATTACHMENTS in modal */
+  .modal-attachments { margin-top: 0.5rem; }
+  .modal-attach-item { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; border: 1px solid var(--border); margin-bottom: 0.5rem; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); cursor: none; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+  .modal-attach-item:hover { border-color: var(--accent); color: var(--accent); background: rgba(200,255,0,0.04); }
+  .modal-attach-icon { font-size: 0.75rem; color: var(--accent); flex-shrink: 0; }
+  .modal-attach-note { font-size: 0.6rem; color: var(--faint); margin-left: auto; }
+
+  /* CONTACT */
+  #contact { padding: 8rem 3rem; max-width: 1400px; margin: 0 auto; text-align: center; }
+  .contact-big { font-family: var(--display); font-size: clamp(4rem, 10vw, 10rem); letter-spacing: 0.02em; line-height: 0.9; color: var(--text); margin-bottom: 2rem; }
+  .contact-big span { display: block; color: transparent; -webkit-text-stroke: 1px rgba(240,236,228,0.15); }
+  .contact-sub { font-family: var(--serif); font-size: 1.1rem; font-style: italic; color: var(--muted); margin-bottom: 3rem; }
+  .contact-links { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 4rem; }
+  .contact-link { display: flex; align-items: center; gap: 0.7rem; padding: 0.8rem 1.8rem; border: 1px solid var(--border); font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: border-color 0.2s, color 0.2s, background 0.2s; cursor: none; }
+  .contact-link:hover { border-color: var(--accent); color: var(--accent); background: rgba(200,255,0,0.04); }
+  .contact-link.primary { background: var(--accent); color: #0a0a0a; border-color: var(--accent); }
+  .contact-link.primary:hover { background: #d4ff1a; border-color: #d4ff1a; color: #0a0a0a; }
+  .contact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--border); max-width: 800px; margin: 0 auto; }
+  .contact-info { padding: 1.5rem; border-right: 1px solid var(--border); }
+  .contact-info:last-child { border-right: none; }
+  .contact-info-label { font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--faint); margin-bottom: 0.5rem; }
+  .contact-info-value { font-size: 0.78rem; color: var(--text); }
+
+  /* FOOTER */
+  footer { padding: 2rem 3rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 2; }
+  .footer-copy { font-size: 0.65rem; letter-spacing: 0.1em; color: var(--faint); }
+  .footer-made { font-size: 0.65rem; letter-spacing: 0.1em; color: var(--faint); }
+
+  /* SCROLL REVEAL */
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s cubic-bezier(0.16,1,0.3,1), transform 0.7s cubic-bezier(0.16,1,0.3,1); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .timeline-item { opacity: 0; transform: translateX(-20px); transition: opacity 0.6s, transform 0.6s; }
+  .timeline-item.visible { opacity: 1; transform: translateX(0); }
+
+  @media (max-width: 900px) {
+    nav { padding: 1.2rem 1.5rem; }
+    .nav-links { display: none; }
+    #hero { padding: 0 1.5rem 3rem; }
+    #about { grid-template-columns: 1fr; padding: 4rem 1.5rem; gap: 3rem; }
+    .about-visual { order: -1; }
+    .about-img-frame { aspect-ratio: 3/2; }
+    #research, #projects, #publications, #contact { padding: 4rem 1.5rem; }
+    .contact-grid { grid-template-columns: 1fr; }
+    .contact-info { border-right: none; border-bottom: 1px solid var(--border); }
+    .hero-bottom { flex-direction: column; gap: 2rem; }
+    .hero-stats { width: 100%; justify-content: flex-start; }
+    .stat { text-align: left; }
+    .research-card, .project-card { grid-template-columns: 50px 1fr 30px; gap: 1rem; padding: 1.5rem 0; }
+    .modal-details { grid-template-columns: 1fr; }
+    .pub-item { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="nav-logo">SP<span>.</span></a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#research">Research</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#publications">Publications</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-tag">Mechanical Engineering · The Ohio State University · Class of 2028</div>
+  <h1 class="hero-name">
+    <span class="line">SHIVAM</span>
+    <span class="line accent">PARIKH</span>
+  </h1>
+  <div class="hero-bottom">
+    <p class="hero-desc">Aerospace, materials science, and autonomous systems. Bridging hands-on fabrication with computational research to engineer what doesn't exist yet.</p>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">3</div>
+        <div class="stat-label">Research roles</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">2<span>+</span></div>
+        <div class="stat-label">Papers pending</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">3</div>
+        <div class="stat-label">Key projects</div>
+      </div>
+    </div>
+    <div class="hero-scroll">
+      <div class="scroll-line"></div>
+      Scroll
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track">
+    <span class="marquee-item">SolidWorks</span>
+    <span class="marquee-item">MATLAB</span>
+    <span class="marquee-item">Thermo-Calc</span>
+    <span class="marquee-item">ANSYS FEA</span>
+    <span class="marquee-item">Additive Manufacturing</span>
+    <span class="marquee-item">Metallurgy</span>
+    <span class="marquee-item">Python</span>
+    <span class="marquee-item">Autonomous UAS</span>
+    <span class="marquee-item">Materials Science</span>
+    <span class="marquee-item">Deep Learning</span>
+    <span class="marquee-item">CAD</span>
+    <span class="marquee-item">Embedded Systems</span>
+    <span class="marquee-item">Solar Physics</span>
+    <span class="marquee-item">Gleeble Testing</span>
+    <span class="marquee-item">SolidWorks</span>
+    <span class="marquee-item">MATLAB</span>
+    <span class="marquee-item">Thermo-Calc</span>
+    <span class="marquee-item">ANSYS FEA</span>
+    <span class="marquee-item">Additive Manufacturing</span>
+    <span class="marquee-item">Metallurgy</span>
+    <span class="marquee-item">Python</span>
+    <span class="marquee-item">Autonomous UAS</span>
+    <span class="marquee-item">Materials Science</span>
+    <span class="marquee-item">Deep Learning</span>
+    <span class="marquee-item">CAD</span>
+    <span class="marquee-item">Embedded Systems</span>
+    <span class="marquee-item">Solar Physics</span>
+    <span class="marquee-item">Gleeble Testing</span>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="reveal">
+    <div class="about-label">About me</div>
+    <h2 class="about-headline">Engineering curiosity into <em>precision</em> — from astrophysics to additive manufacturing.</h2>
+    <p class="about-body">I'm Shivam Parikh, a Mechanical Engineering student at The Ohio State University with intended minors in Business and Computer Science, currently a junior by credit hours on track to graduate in Spring 2028.</p>
+    <p class="about-body">I'm passionate about aerospace and problem-solving, combining hands-on technical work with research to make meaningful contributions. Through three research internships I've developed skills in CAD, SolidWorks, MATLAB, and materials testing — working on everything from laser powder bed fusion to astrophysics analysis.</p>
+    <p class="about-body">Outside academics I stay active through lifting, running, and reading, and I'm committed to community involvement, mentoring, and fostering curiosity in myself and others.</p>
+    <div class="about-skills">
+      <div class="skill-item"><span class="skill-dot"></span>SolidWorks & CAD</div>
+      <div class="skill-item"><span class="skill-dot"></span>MATLAB & Python</div>
+      <div class="skill-item"><span class="skill-dot"></span>Thermo-Calc</div>
+      <div class="skill-item"><span class="skill-dot"></span>Additive Mfg (LPBF)</div>
+      <div class="skill-item"><span class="skill-dot"></span>Materials Testing</div>
+      <div class="skill-item"><span class="skill-dot"></span>Deep Learning / CV</div>
+      <div class="skill-item"><span class="skill-dot"></span>Autonomous UAS</div>
+      <div class="skill-item"><span class="skill-dot"></span>Aerospace Systems</div>
+    </div>
+
+    <!-- DOCUMENTS — add PDF href values when ready -->
+    <div class="doc-links" style="margin-top:2rem;">
+      <a href="PLACEHOLDER_RESUME.pdf" class="doc-link" target="_blank">
+        <span class="doc-icon">↗</span> Resume
+        <span class="doc-placeholder">[ add PDF ]</span>
+      </a>
+      <a href="PLACEHOLDER_PERSONAL_STATEMENT.pdf" class="doc-link" target="_blank">
+        <span class="doc-icon">↗</span> Personal Statement
+        <span class="doc-placeholder">[ add PDF ]</span>
+      </a>
+      <a href="PLACEHOLDER_RECOMMENDATION_LETTER.pdf" class="doc-link" target="_blank">
+        <span class="doc-icon">↗</span> Recommendation Letter (OSU Professor)
+        <span class="doc-placeholder">[ add PDF ]</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="about-visual reveal">
+    <div class="about-img-frame">
+      <div class="frame-corner tl"></div>
+      <div class="frame-corner tr"></div>
+      <div class="frame-corner bl"></div>
+      <div class="frame-corner br"></div>
+      <div class="avatar-placeholder">
+        <div class="avatar-circle">SP</div>
+        <div class="avatar-name">SHIVAM PARIKH</div>
+        <div class="avatar-sub">Mechanical Engineering · OSU '28</div>
+      </div>
+    </div>
+    <div class="about-coords">40.0014° N, 83.0158° W — Columbus, OH</div>
+  </div>
+</section>
+
+<!-- RESEARCH -->
+<section id="research">
+  <div class="section-header reveal">
+    <h2 class="section-title">RESEARCH</h2>
+    <span class="section-count">03 studies</span>
+  </div>
+  <div class="research-grid">
+
+    <div class="research-card" onclick="openModal('r1')" tabindex="0">
+      <div class="research-num">R·01</div>
+      <div class="research-info">
+        <div class="research-tags">
+          <span class="research-tag featured">Materials</span>
+          <span class="research-tag">Additive Mfg</span>
+          <span class="research-tag">2024</span>
+        </div>
+        <div class="research-name">Laser Powder Bed Fusion of Ultra-High-Strength Steels</div>
+        <div class="research-org">Manufacturing & Materials Joining Innovation Center (Mₐ²JIC)</div>
+        <div class="research-desc">Investigating how rapid thermal cycling and non-equilibrium solidification during LPBF affect microstructural transformations and hardness evolution in maraging-like high-strength steels.</div>
+      </div>
+      <div class="research-arrow">↗</div>
+    </div>
+
+    <div class="research-card" onclick="openModal('r2')" tabindex="0">
+      <div class="research-num">R·02</div>
+      <div class="research-info">
+        <div class="research-tags">
+          <span class="research-tag featured">Astrophysics</span>
+          <span class="research-tag">2024</span>
+        </div>
+        <div class="research-name">Solar Coronal Heating Mechanisms</div>
+        <div class="research-org">McPherson Labs · OSU Center of Astronomy</div>
+        <div class="research-desc">Investigating plasma dynamics and magnetic reconnection phenomena in solar atmospheric heating. Focused on Alfvén waves, nanoflares, and diagnostic emission lines observed via SDO and Hinode.</div>
+      </div>
+      <div class="research-arrow">↗</div>
+    </div>
+
+    <div class="research-card" onclick="openModal('r3')" tabindex="0">
+      <div class="research-num">R·03</div>
+      <div class="research-info">
+        <div class="research-tags">
+          <span class="research-tag">Cybersecurity</span>
+          <span class="research-tag">ML</span>
+          <span class="research-tag">2023–2024</span>
+        </div>
+        <div class="research-name">Binary Code Similarity Detection</div>
+        <div class="research-org">Dreese Laboratories</div>
+        <div class="research-desc">Comparing traditional and ML-based binary similarity detection methods. Contributed to dataset curation and preprocessing for models evaluated across malware, firmware, and obfuscated binaries.</div>
+      </div>
+      <div class="research-arrow">↗</div>
+    </div>
+
+    <div class="research-card" onclick="openModal('r4')" tabindex="0">
+      <div class="research-num">R·04</div>
+      <div class="research-info">
+        <div class="research-tags">
+          <span class="research-tag">Media & AI</span>
+          <span class="research-tag">2023</span>
+        </div>
+        <div class="research-name">AI in Media: 2023 Content Analysis</div>
+        <div class="research-org">Independent Research</div>
+        <div class="research-desc">Content analysis of the first 50 CNN articles from 2023 examining media portrayal of AI. Mixed-method study coding for privacy, bias, regulation, ethics, and employment impact across mainstream media.</div>
+      </div>
+      <div class="research-arrow">↗</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="projects-inner">
+    <div class="section-header reveal">
+      <h2 class="section-title">PROJECTS</h2>
+      <span class="section-count">03 builds</span>
+    </div>
+    <div class="projects-grid">
+
+      <div class="project-card" onclick="openModal('p1')" tabindex="0">
+        <div class="project-num">P·01</div>
+        <div class="project-info">
+          <div class="project-tags">
+            <span class="project-tag featured">Upcoming Paper</span>
+            <span class="project-tag">Manufacturing</span>
+            <span class="project-tag">Materials</span>
+          </div>
+          <div class="project-name">LPBF of Ultra-High-Strength Steels</div>
+          <div class="project-org">Manufacturing & Materials Joining Innovation Center (Mₐ²JIC)</div>
+          <div class="project-desc">Investigating microstructural transformations and hardness evolution in maraging-like high-strength steels fabricated through Laser Powder Bed Fusion.</div>
+        </div>
+        <div class="project-arrow">↗</div>
+      </div>
+
+      <div class="project-card" onclick="openModal('p2')" tabindex="0">
+        <div class="project-num">P·02</div>
+        <div class="project-info">
+          <div class="project-tags">
+            <span class="project-tag inprogress">In Progress</span>
+            <span class="project-tag">UAS</span>
+            <span class="project-tag">Autonomy</span>
+          </div>
+          <div class="project-name">Wildfire Management UAS System</div>
+          <div class="project-org">OSU Autonomous Systems Lab (LADDCS)</div>
+          <div class="project-desc">LADDCS dataset development for drone-based wildfire monitoring and developing Unmanned Aerial Systems for fire behavior recognition in temperate hardwood forests.</div>
+        </div>
+        <div class="project-arrow">↗</div>
+      </div>
+
+      <div class="project-card" onclick="openModal('p3')" tabindex="0">
+        <div class="project-num">P·03</div>
+        <div class="project-info">
+          <div class="project-tags">
+            <span class="project-tag">CAD</span>
+            <span class="project-tag">Aerodynamics</span>
+            <span class="project-tag">Embedded Systems</span>
+          </div>
+          <div class="project-name">Quadcopter Drone Design & Construction</div>
+          <div class="project-org">Personal Project</div>
+          <div class="project-desc">End-to-end design and construction of a quadcopter drone, including CAD-based frame design, component selection, structural optimization, weight minimization, and real-world fabrication and testing.</div>
+        </div>
+        <div class="project-arrow">↗</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- PUBLICATIONS -->
+<section id="publications">
+  <div class="section-header reveal">
+    <h2 class="section-title">PUBLICATIONS</h2>
+    <span class="section-count">02 pending</span>
+  </div>
+  <div class="pub-list reveal">
+    <div class="pub-item">
+      <div>
+        <div class="pub-status">In final review · Expected Q4 2024</div>
+        <div class="pub-title">Binary Code Similarity Detection: A Comparative Study of Traditional and ML-Based Methods</div>
+        <div class="pub-meta">Co-author · Dreese Laboratories, The Ohio State University</div>
+      </div>
+      <div style="font-size:0.65rem; letter-spacing:0.1em; color:var(--faint); text-align:right; line-height:1.8;">
+        Dreese Labs<br>OSU
+      </div>
+    </div>
+    <div class="pub-item">
+      <div>
+        <div class="pub-status">In final review · Expected Q4 2024</div>
+        <div class="pub-title">Autonomous UAS for Wildfire Monitoring: Dataset Development and Deep Learning Integration</div>
+        <div class="pub-meta">Co-author · LADDCS Lab, The Ohio State University · PI: Prof. Mrinal Kumar</div>
+      </div>
+      <div style="font-size:0.65rem; letter-spacing:0.1em; color:var(--faint); text-align:right; line-height:1.8;">
+        LADDCS<br>OSU
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-big reveal">
+    LET'S
+    <span>BUILD</span>
+    SOMETHING
+  </div>
+  <p class="contact-sub reveal">Open to research collaborations, internships, and ambitious engineering problems.</p>
+  <div class="contact-links reveal">
+    <a href="mailto:shivam5parikh@gmail.com" class="contact-link primary">↗ shivam5parikh@gmail.com</a>
+    <a href="tel:6144398640" class="contact-link">(614) 439-8640</a>
+    <a href="https://www.linkedin.com/in/shivam-parikh" target="_blank" class="contact-link">LinkedIn</a>
+  </div>
+  <div class="contact-grid reveal">
+    <div class="contact-info">
+      <div class="contact-info-label">Location</div>
+      <div class="contact-info-value">Columbus, OH</div>
+    </div>
+    <div class="contact-info">
+      <div class="contact-info-label">Status</div>
+      <div class="contact-info-value" style="color: var(--accent);">Available · Spring 2028</div>
+    </div>
+    <div class="contact-info">
+      <div class="contact-info-label">University</div>
+      <div class="contact-info-value">Ohio State · ME '28</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span class="footer-copy">© 2025 Shivam Parikh — All rights reserved</span>
+  <span class="footer-made">Mechanical Engineer · OSU '28</span>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">—</div>
+      <button class="modal-close" onclick="closeModal(null,true)">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+/* CURSOR */
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; cursor.style.left=mx+'px'; cursor.style.top=my+'px'; });
+setInterval(()=>{ rx+=(mx-rx)*0.12; ry+=(my-ry)*0.12; ring.style.left=rx+'px'; ring.style.top=ry+'px'; },16);
+document.querySelectorAll('a,button,.research-card,.project-card,.skill-item,.doc-link,.contact-link').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('hovering'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('hovering'));
+});
+
+/* CANVAS */
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W,H,particles=[];
+function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+resize(); window.addEventListener('resize',()=>{ resize(); initParticles(); });
+function initParticles(){
+  particles=[];
+  const count=Math.floor(W*H/14000);
+  for(let i=0;i<count;i++) particles.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.5});
+}
+initParticles();
+function drawGrid(){
+  const step=80;
+  ctx.strokeStyle='rgba(200,255,0,0.03)'; ctx.lineWidth=0.5;
+  for(let x=0;x<W;x+=step){ ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke(); }
+  for(let y=0;y<H;y+=step){ ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke(); }
+  ctx.strokeStyle='rgba(200,255,0,0.06)'; const cs=6;
+  for(let x=step;x<W;x+=step) for(let y=step;y<H;y+=step){
+    ctx.beginPath();ctx.moveTo(x-cs,y);ctx.lineTo(x+cs,y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,y-cs);ctx.lineTo(x,y+cs);ctx.stroke();
+  }
+}
+function animate(){
+  ctx.clearRect(0,0,W,H); drawGrid();
+  particles.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; if(p.x<0)p.x=W; if(p.x>W)p.x=0; if(p.y<0)p.y=H; if(p.y>H)p.y=0; });
+  const maxDist=140;
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y, d=Math.sqrt(dx*dx+dy*dy);
+      if(d<maxDist){ ctx.strokeStyle=`rgba(200,255,0,${(1-d/maxDist)*.25})`; ctx.lineWidth=0.5; ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.stroke(); }
+    }
+    ctx.fillStyle='rgba(200,255,0,0.5)'; ctx.beginPath();ctx.arc(particles[i].x,particles[i].y,particles[i].r,0,Math.PI*2);ctx.fill();
+  }
+  requestAnimationFrame(animate);
+}
+animate();
+
+/* SCROLL REVEAL */
+const revealEls = document.querySelectorAll('.reveal,.timeline-item');
+const obs = new IntersectionObserver(entries=>{ entries.forEach(e=>{ if(e.isIntersecting) setTimeout(()=>e.target.classList.add('visible'),100); }); },{threshold:0.12});
+revealEls.forEach(el=>obs.observe(el));
+
+/* MODAL DATA */
+const modalData = {
+  r1: {
+    title: 'LPBF HIGH-STRENGTH STEELS',
+    tag: 'Mₐ²JIC · 2024',
+    visual: 'ADDITIVE MANUFACTURING',
+    desc: 'This research investigated microstructural transformations and hardness evolution in maraging-like high-strength steels fabricated through Laser Powder Bed Fusion (LPBF). The study focused on how rapid thermal cycling and non-equilibrium solidification during metal additive manufacturing influence phase evolution, carbide precipitation, and mechanical properties.',
+    findings: [
+      'Operated lab equipment including the Gleeble, polishing and cutting tools, cast pin tear testing setups, and optical microscopes',
+      'Developed proficiency in Thermo-Calc and MATLAB for microstructural modelling and data analysis',
+      'Characterized reheated specimens to establish process–structure–property relationships for high-strength steels in AM',
+      'Gained hands-on experience in experimental design, metallurgy, materials science, and welding protocols',
+    ],
+    details: [['Institution','Mₐ²JIC, OSU'],['Year','2024'],['Methods','LPBF, Gleeble, Optical Microscopy'],['Software','Thermo-Calc, MATLAB'],['Focus','Phase evolution, carbide precipitation'],['Status','Completed — poster presented']],
+    attachments: [
+      { label: 'Poster Presentation', placeholder: 'PLACEHOLDER_LPBF_POSTER.pdf' },
+      { label: 'Presentation Slides', placeholder: 'PLACEHOLDER_LPBF_SLIDES.pdf' },
+      { label: 'Photo: Presenting Research', placeholder: 'PLACEHOLDER_LPBF_PHOTO1.jpg' },
+      { label: 'Photo: Beside Poster', placeholder: 'PLACEHOLDER_LPBF_PHOTO2.jpg' },
+    ]
+  },
+  r2: {
+    title: 'SOLAR CORONAL HEATING',
+    tag: 'McPherson Labs · OSU · 2024',
+    visual: 'SOLAR ASTROPHYSICS',
+    desc: 'This paper explores the mechanisms responsible for heating the solar corona — focusing on magnetic reconnection, Alfvén waves, and nanoflares. It highlights the role of coronal rain in both cooling and reheating solar plasma, observed through the Solar Dynamics Observatory (SDO) and Hinode.',
+    findings: [
+      'Investigated Fe XIII and Fe XIV emission lines as diagnostics of coronal temperature and density variations',
+      'Showed that coronal rain influences energy balance by both cooling and cyclically reheating plasma',
+      'Analysed Alfvén wave dissipation and nanoflare models as primary heating candidates',
+      'Authored research paper and thesis document submitted to OSU Center of Astronomy',
+    ],
+    details: [['Institution','McPherson Labs, OSU'],['Year','2024'],['Instruments','SDO, Hinode'],['Key lines','Fe XIII, Fe XIV'],['Phenomena','Magnetic reconnection, Alfvén waves'],['Status','Research paper complete']],
+    attachments: [
+      { label: 'Research Paper', placeholder: 'PLACEHOLDER_SOLAR_PAPER.pdf' },
+      { label: 'Thesis Document (OSU Center of Astronomy)', placeholder: 'PLACEHOLDER_SOLAR_THESIS.pdf' },
+      { label: 'Committee Presentation (OSU)', placeholder: 'PLACEHOLDER_SOLAR_PRESENTATION.pdf' },
+    ]
+  },
+  r3: {
+    title: 'BINARY CODE SIMILARITY',
+    tag: 'Dreese Labs · 2023–2024',
+    visual: 'ML / CYBERSECURITY',
+    desc: 'This research evaluates and improves binary similarity detection by comparing traditional analysis techniques with machine learning models. The study examines BinDiff, function similarity models, and semantic code analysis across malware, firmware, and obfuscated binary datasets.',
+    findings: [
+      'Collected and curated datasets of binary code samples across malware, firmware, and obfuscated formats',
+      'Preprocessed data pipelines for ML model training and evaluation',
+      'Compared BinDiff, CFG-based, and embedding-based similarity methods',
+      'Co-author on upcoming research paper — publication in final review (Expected Q4 2024)',
+    ],
+    details: [['Institution','Dreese Laboratories, OSU'],['Year','2023–2024'],['Methods','BinDiff, semantic analysis, ML'],['Datasets','Malware, firmware, obfuscated'],['Role','Dataset curation, preprocessing'],['Status','Paper in final review']],
+    attachments: []
+  },
+  r4: {
+    title: 'AI IN MEDIA ANALYSIS',
+    tag: 'Independent Research · 2023',
+    visual: 'CONTENT ANALYSIS',
+    desc: 'A content analysis of the first 50 CNN articles from 2023 examining media portrayal of AI, focusing on privacy concerns, bias, regulation, ethics, and employment impact. Articles were systematically coded and analysed both quantitatively and qualitatively.',
+    findings: [
+      'Ethical AI development was the dominant theme across articles (76% of coverage)',
+      'Privacy concerns appeared in 48% of articles — the second most common theme',
+      'Employment impact featured in 42%, regulation in 32%, and bias coverage in 30%',
+      'Findings highlight media emphasis on ethical governance, overshadowing other critical dimensions',
+    ],
+    details: [['Type','Independent Research'],['Year','2023'],['Sample','50 CNN articles (2023)'],['Method','Mixed-method content analysis'],['Top theme','Ethical AI (76%)'],['Status','Completed']],
+    attachments: [
+      { label: 'Study Document', placeholder: 'PLACEHOLDER_AI_MEDIA_STUDY.pdf' },
+    ]
+  },
+  p1: {
+    title: 'LPBF HIGH-STRENGTH STEELS',
+    tag: 'Mₐ²JIC · Upcoming Paper',
+    visual: 'ADDITIVE MANUFACTURING',
+    desc: 'Investigating how rapid thermal cycling and non-equilibrium solidification during Laser Powder Bed Fusion affect microstructural transformations and hardness evolution in maraging-like high-strength steels. By characterising reheated specimens via hardness testing and microstructural analysis, the study establishes clear process–structure–property relationships.',
+    findings: [
+      'Hands-on operation of the Gleeble thermomechanical simulator for controlled thermal cycling experiments',
+      'Hardness mapping across build orientations and heat-affected zones',
+      'Thermo-Calc computational phase diagrams cross-validated against experimental results',
+      'Upcoming paper documenting process–structure–property relationships for AM steels',
+    ],
+    details: [['Lab','Mₐ²JIC, OSU'],['Year','2024'],['Process','Laser Powder Bed Fusion'],['Material','Maraging-like high-strength steel'],['Tools','Gleeble, Thermo-Calc, MATLAB'],['Output','Upcoming research paper']],
+    attachments: [
+      { label: 'Poster Presentation', placeholder: 'PLACEHOLDER_LPBF_POSTER.pdf' },
+      { label: 'Presentation Slides', placeholder: 'PLACEHOLDER_LPBF_SLIDES.pdf' },
+    ]
+  },
+  p2: {
+    title: 'WILDFIRE UAS SYSTEM',
+    tag: 'LADDCS Lab · In Progress',
+    visual: 'AUTONOMOUS UAS',
+    desc: 'Climate change and expanding wildland-urban interface (WUI) development are significantly increasing wildfire risk in the eastern US. At OSU\'s LADDCS Lab (directed by Prof. Mrinal Kumar), we\'re developing autonomous drone technologies to prevent and mitigate wildfires while minimising human risk exposure.',
+    findings: [
+      'Created annotated segmentation masks for UAS thermal imagery analysis',
+      'Assisted in assembly and configuration of UAS hardware systems for field deployment',
+      'Contributed to deep learning dataset development for fire pattern recognition',
+      'Contributed to sensor system modelling, thermal sensing integration, and information architecture design',
+      'Co-author on upcoming research paper — publication in final review (Expected Q4 2024)',
+    ],
+    details: [['Lab','LADDCS, OSU'],['PI','Prof. Mrinal Kumar'],['Year','2024 — ongoing'],['Domain','Wildfire monitoring, eastern US'],['Methods','Thermal UAS, deep learning, annotation'],['Output','Upcoming research paper']],
+    attachments: []
+  },
+  p3: {
+    title: 'QUADCOPTER DRONE',
+    tag: 'Personal Project',
+    visual: 'DESIGN & BUILD',
+    desc: 'End-to-end design and construction of a quadcopter drone, including CAD-based frame design, component selection, and physical assembly. The project focuses on structural optimisation, weight minimisation, and stability considerations, followed by real-world fabrication and testing.',
+    findings: [
+      'Full parametric CAD frame design in SolidWorks, iterated for weight and stiffness targets',
+      'Component selection covering motors, ESCs, flight controller, and power train',
+      'Structural and aerodynamic stability analysis prior to fabrication',
+      'Physical assembly, calibration, and iterative flight-testing',
+    ],
+    details: [['Type','Personal Project'],['Tools','SolidWorks, CAD'],['Disciplines','Aerodynamics, Embedded Systems, Structures'],['Focus','Structural optimisation, weight minimisation'],['Phase','Fabrication & testing'],['Status','In progress']],
+    attachments: []
+  }
+};
+
+function openModal(id){
+  const d = modalData[id];
+  document.getElementById('modal-title').textContent = d.title;
+  let html = `
+    <div class="modal-visual">
+      <div class="modal-visual-label">${d.visual}</div>
+      <div class="modal-visual-tag">${d.tag}</div>
+    </div>
+    <div class="modal-section-label">Overview</div>
+    <p class="modal-desc">${d.desc}</p>`;
+  if(d.findings && d.findings.length){
+    html += `<div class="modal-section-label">Key contributions</div><div class="modal-findings">`;
+    d.findings.forEach(f=>{ html+=`<div class="modal-finding-item">${f}</div>`; });
+    html += `</div>`;
+  }
+  html += `<div class="modal-section-label">Details</div><div class="modal-details">`;
+  d.details.forEach(([l,v])=>{ html+=`<div class="modal-detail"><div class="modal-detail-label">${l}</div><div class="modal-detail-value">${v}</div></div>`; });
+  html += `</div>`;
+  if(d.attachments && d.attachments.length){
+    html += `<div class="modal-section-label">Documents</div><div class="modal-attachments">`;
+    d.attachments.forEach(a=>{
+      html += `<div class="modal-attach-item"><span class="modal-attach-icon">↗</span>${a.label}<span class="modal-attach-note">[ add PDF: ${a.placeholder} ]</span></div>`;
+    });
+    html += `</div>`;
+  }
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeModal(e,force){
+  if(force||(e&&e.target===document.getElementById('modal-overlay'))){
+    document.getElementById('modal-overlay').classList.remove('open');
+    document.body.style.overflow='';
+  }
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(null,true); });
+document.querySelectorAll('.research-card,.project-card').forEach(c=>{
+  c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); c.click(); } });
+});
+</script>
+</body>
+</html>
